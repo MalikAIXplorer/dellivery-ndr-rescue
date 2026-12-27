@@ -34,7 +34,7 @@ Without `TMS_API_KEY`, the app creates its own sandbox tenant on first start.
 | `EVAL_HOOKS` | off | Turns on `/api/eval/...` |
 | `TMS_API_KEY` | created on first start | Tenant shown in the console |
 | `LLM_API_KEY` | none | Optional. Helps with messages the rules do not understand |
-| `LLM_BASE_URL`, `LLM_MODEL` | Gemini | Any OpenAI-compatible provider |
+| `LLM_BASE_URL`, `LLM_MODEL` | Groq for `gsk_` keys, otherwise Gemini | Any OpenAI-compatible provider. `/healthz` shows whether calls succeed |
 | `OPS_PASSWORD` | none | Password for the console (any user name) |
 | `REMINDER_MINUTES`, `HANDOFF_MINUTES` | 30, 60 | Wait before the reminder, then before the desk takes over |
 | `OUTREACH_LIMIT` | 60 | Conversations opened per sync |

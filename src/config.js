@@ -5,6 +5,12 @@ const env = process.env;
 const num = (name, fallback) => (env[name] === undefined || env[name] === '' ? fallback : Number(env[name]));
 const flag = (name, fallback = false) => (env[name] === undefined ? fallback : /^(1|true|yes|on)$/i.test(env[name]));
 
+const llmKey = /^(none|no|-)?$/i.test(env.LLM_API_KEY ?? '') ? '' : env.LLM_API_KEY.trim();
+// Groq keys start with gsk_. Anything else is treated as Gemini unless LLM_BASE_URL says otherwise.
+const provider = llmKey.startsWith('gsk_')
+  ? { baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-20b' }
+  : { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.8-flash' };
+
 export const config = {
   port: num('PORT', 3000),
   publicUrl: (env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || '').replace(/\/$/, ''),
@@ -26,9 +32,9 @@ export const config = {
   opsPassword: env.OPS_PASSWORD || '',     // empty: console is open (demo only)
 
   llm: {
-    baseUrl: (env.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai').replace(/\/$/, ''),
-    apiKey: /^(none|no|-)?$/i.test(env.LLM_API_KEY ?? '') ? '' : env.LLM_API_KEY,
-    model: env.LLM_MODEL || 'gemini-3.8-flash',
+    baseUrl: (env.LLM_BASE_URL || provider.baseUrl).replace(/\/$/, ''),
+    apiKey: llmKey,
+    model: env.LLM_MODEL || provider.model,
     timeoutMs: num('LLM_TIMEOUT_MS', 6000),
   },
   cost: {                                  // assumptions, in rupees; see docs/evaluation.md
