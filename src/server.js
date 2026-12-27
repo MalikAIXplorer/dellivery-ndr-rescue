@@ -8,7 +8,7 @@ import { startConversation, handleMessage, send, inOrder } from './agent.js';
 import { tmsFor } from './outcomes.js';
 import { startJobs, liveApiKey, onWebhook } from './jobs.js';
 import { computeMetrics } from './metrics.js';
-import { llmEnabled } from './llm.js';
+import { llmEnabled, llmStatus } from './llm.js';
 import { maskPii, log } from './pii.js';
 
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -127,7 +127,7 @@ const routes = [
     onWebhook(body).catch((err) => log('webhook_failed', { message: err.message })); // answer fast, work after
     return { ok: true };
   }],
-  ['GET', /^\/healthz$/, async () => ({ ok: true, eval_hooks: config.evalHooks, llm: llmEnabled() })],
+  ['GET', /^\/healthz$/, async () => ({ ok: true, eval_hooks: config.evalHooks, llm: llmEnabled() ? { model: config.llm.model, ...llmStatus } : 'off' })],
 ];
 
 function changeOwner(id, status, event) {

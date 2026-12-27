@@ -12,6 +12,8 @@ Reply with JSON only: {"intent": one of ${JSON.stringify(INTENTS)}, "day_offset"
 reattempt = wants delivery (day_offset 0 = today, 1 = tomorrow). prepaid = wants to pay online. rto = does not want the parcel or did not order it.
 opt_out = wants no more messages. discount = asks for a discount, refund or free delivery. human = wants a person. off_topic = anything else.`;
 
+/** Shown on /healthz, so a wrong key is noticed instead of hidden by the fallback. */
+export const llmStatus = { ok: 0, failed: 0, last_error: null };
 export const llmEnabled = () => Boolean(config.llm.apiKey);
 
 export async function classify(text, { known = {}, question = '' } = {}) {
@@ -34,11 +36,14 @@ export async function classify(text, { known = {}, question = '' } = {}) {
     if (!res.ok) throw new Error(`LLM returned ${res.status}`);
     const content = (await res.json()).choices?.[0]?.message?.content ?? '';
     const out = JSON.parse(content.replace(/^```(?:json)?|```$/g, ''));
+    llmStatus.ok++;
     if (!INTENTS.includes(out.intent)) return null;
     const day = Number.isInteger(out.day_offset) && out.day_offset >= 0 && out.day_offset <= 30 ? out.day_offset : null;
     const slot = ['morning', 'afternoon', 'evening'].includes(out.slot) ? out.slot : null;
     return { intent: out.intent, day, slot };
   } catch (err) {
+    llmStatus.failed++;
+    llmStatus.last_error = err.message.slice(0, 80);
     log('llm_failed', { message: err.message });
     return null;
   }
