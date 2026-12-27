@@ -26,7 +26,7 @@ export const config = {
 
   llm: {
     baseUrl: (env.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai').replace(/\/$/, ''),
-    apiKey: env.LLM_API_KEY || '',
+    apiKey: /^(none|no|-)?$/i.test(env.LLM_API_KEY ?? '') ? '' : env.LLM_API_KEY,
     model: env.LLM_MODEL || 'gemini-flash-latest',
     timeoutMs: num('LLM_TIMEOUT_MS', 6000),
   },

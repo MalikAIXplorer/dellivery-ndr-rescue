@@ -118,6 +118,7 @@ test('dates and slots in four languages', () => {
     ['कल दोपहर को भेज दीजिए', 1, 'afternoon'], ['நாளை மறுநாள் காலை', 2, 'morning'], ['naalaiku kaalaila vaanga', 1, 'morning'],
     ['2 din baad subah', 2, 'morning'], ['31 Dec evening', 1, 'evening'], ['1 Jan morning', 2, 'morning'], ['sunday morning', 4, 'morning'],
     ['kal main ghar pe nahi tha, aaj shaam bhej do', 0, 'evening'], ['kal subah nahi shaam ko', 1, 'evening'], ['next week', 99, null],
+    ['I am not at home tomorrow. Come day after tomorrow evening', 2, 'evening'], ['kal main busy hoon, parso subah aana', 2, 'morning'],
   ];
   for (const [text, day, slot] of cases) {
     const s = understand(text, { now: WED });
@@ -136,4 +137,18 @@ test('PII is masked', () => {
   assert.equal(masked, '[NAME] here, call [PHONE], [NAME]@okaxis, [EMAIL], pin 400021');
   assert.deepEqual(maskObject({ customer: { name: 'Ravi', phone: '9876543210' }, tms_api_key: 'x', note: 'call 9876543210' }),
     { customer: { name: '[MASKED]', phone: '[MASKED]' }, tms_api_key: '[MASKED]', note: 'call [PHONE]' });
+});
+
+test('"nahi nahi, chahiye" is never read as "nahi chahiye"', async () => {
+  const c = await begin({ reason_code: 'CUSTOMER_REFUSED' });
+  await c.say('nahi chahiye');
+  await c.say('nahi nahi, chahiye. parso bhejna');
+  assert.deepEqual(c.events(), []);
+});
+
+test('a complaint before the address is not saved as part of it', async () => {
+  const c = await begin({ reason_code: 'ADDRESS_ISSUE' });
+  await c.say('You people never find my house! House no. 5, Gandhi Road, opposite SBI Bank, 400021');
+  await c.say('yes');
+  assert.equal(c.shipment().address.line1, 'House no. 5, Gandhi Road');
 });

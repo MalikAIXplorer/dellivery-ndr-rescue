@@ -7,7 +7,7 @@
 import * as store from './db.js';
 import { brandConfig } from './config.js';
 import { understand, isUnclear } from './understand.js';
-import { parseAddress, looksLikeAddress, isStrongLine, cityForPincode, withoutAddress } from './address.js';
+import { parseAddress, looksLikeAddress, isStrongLine, cityForPincode, withoutAddress, mergeLine } from './address.js';
 import { checkSlot, nextBookable, isoDate, formatDate } from './dates.js';
 import { say, hello, when } from './messages.js';
 import { writeOutcome, tmsFor } from './outcomes.js';
@@ -147,6 +147,7 @@ async function advance(conv, s, address, hasDetails) {
   // 1. Answer to "is this correct?"
   if (conv.awaiting === 'confirm') {
     if (draft.rto) {
+      if (s.rto && s.want) return reply(conv, 'confirm_rto'); // mixed signals: a return cannot be undone, so ask again
       if (s.rto || (s.yes && !s.want && !hasDetails)) return commitReturn(conv); // repeating it counts as insisting
       if (s.no || s.want || hasDetails) { conv.draft = {}; conv.awaiting = 'when'; if (!hasDetails) return reply(conv, 'ask_when'); }
     } else if (!s.rto) {
@@ -178,7 +179,8 @@ async function advance(conv, s, address, hasDetails) {
     }
     if (address) {
       if (!allowed(conv, 'address')) return handOff(conv, 'not_available', 'address change not allowed for this brand');
-      draft.address = { ...draft.address, ...address };
+      const line1 = address.line1 && mergeLine(draft.address?.line1, address.line1);
+      draft.address = { ...draft.address, ...address, ...(line1 && { line1 }) };
       if (address.pincode) delete draft.address.badPincode;
       if (address.badPincode) delete draft.address.pincode;
     }
@@ -204,6 +206,7 @@ async function advance(conv, s, address, hasDetails) {
   if (s.askWhen) return currentQuestion(conv);
   if (s.yes || s.want) {
     conv.misses = 0;
+    if (['slot', ...ADDRESS_QUESTIONS].includes(conv.awaiting)) return currentQuestion(conv);
     if (conv.reason === 'ADDRESS_ISSUE' && !draft.addressOk && !conv.addressDone) return ask(conv, 'address', 'ask_address');
     if (conv.reason === 'COD_NOT_READY' && conv.awaiting === 'open' && s.yes) return ask(conv, 'when', 'cash_options');
     return ask(conv, 'when', 'ask_when');

@@ -36,7 +36,7 @@ const DAYS = [
   // Longest phrases first: matched text is removed so "tomorrow" does not match inside "day after tomorrow".
   { offset: 2, words: ['day after tomorrow', 'day after tmrw', 'day after tmr', 'day after tom', 'parso*', 'parson', 'परसो*', 'நாளை மறுநாள்*', 'நாளை மறு நாள்*', 'நாளைக்கு மறுநாள்*', 'நாளைமறுநாள்*', 'நாளை மறுதினம்*', 'மறுநாள்*', 'naalai marunaal*', 'nalai marunal*', 'naalaikku marunaal*'] },
   { offset: 1, words: ['tomorrow', 'tommorow', 'tommorrow', 'tomorow', 'tmrw', 'tmr', 'tomo', 'kal', 'कल', 'நாளை*', 'naalai*', 'nalai*', 'naalaiku', 'nalaiku'] },
-  { offset: 0, words: ['today', 'tonight', 'aaj', 'aj', 'right now', 'abhi bhej*', 'आज', 'இன்று*', 'இன்னைக்கு*', 'இன்றைக்கு*', 'indru', 'innaiku', 'innaikku', 'inniku'] },
+  { offset: 0, words: ['today', 'tonight', 'right away', 'immediately', 'asap', 'as soon as possible', 'abhi chahiye', 'aaj', 'aj', 'right now', 'abhi bhej*', 'आज', 'இன்று*', 'இன்னைக்கு*', 'இன்றைக்கு*', 'indru', 'innaiku', 'innaikku', 'inniku'] },
 ];
 const WEEKDAYS = [
   ['sunday', 'sun', 'itwar', 'itvaar', 'ravivar', 'रविवार*', 'इतवार*', 'ஞாயிறு*', 'ஞாயிற்று*', 'nyayiru'],
@@ -58,6 +58,7 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, एक: 1, दो: 2, तीन: 3, चार: 4, पांच: 5, पाँच: 5, இரண்டு: 2, மூன்று: 3, நான்கு: 4, ஐந்து: 5 };
 const NEGATIONS = 'nahi|nahin|nhi|nai|mat|not|cant|नहीं|नही|मत|வேண்டாம்|வேணாம்|இல்லை|முடியாது|vendam|venda|mudiyathu';
 const PAST = ['was', 'were', 'wasnt', 'yesterday', 'tha', 'thi', 'came', 'aaya', 'aya', 'था', 'थी', 'थे', 'आया', 'இருந்தேன்*', 'வந்தார்*', 'வரவில்லை*', 'இல்லாமல்*'];
+const UNAVAILABLE = ['not at home', 'not home', 'not available', 'unavailable', 'not in town', 'wont be*', 'will not be*', 'out of town', 'out of station', 'travelling', 'busy', 'not free', 'nahi rahunga', 'nahi rahungi', 'nahi hoon', 'nahi hu', 'nahi honge', 'नहीं रहूँग*', 'नहीं रहूंग*', 'नहीं हूँ', 'नहीं हूं', 'बाहर हूँ', 'बाहर हूं', 'வீட்டில் இல்லை*', 'வீட்ல இல்ல*', 'இருக்க மாட்டேன்*', 'ஊரில் இல்லை*'];
 const FUTURE = ['deliver', 'come', 'send', 'please', 'bhej*', 'aa jao', 'aana', 'aa jana', 'theek', 'chahiye', 'भेज*', 'आ जा*', 'ठीक', 'चाहिए*', 'அனுப்பு*', 'வாருங்க*', 'வாங்க*'];
 
 const HINGLISH = /(^| )(hai|hain|haan|nahi|nahin|nhi|kya|kal|parso|aaj|subah|shaam|dopahar|bhej|bhejo|karo|kar|mera|mujhe|mai|aap|tum|ghar|chahiye|ka|ki|ke|ko|se|pe|mein|toh|bhai|bhaiya|dijiye|kijiye|galat|sahi|theek|thik|paise|wapas|kyun|kab|kaun|tha|thi|raha|rahi|karna|lunga|lungi|abhi|baad|nai|jao|gaya|ji|batao|bolo|accha|acha|karo|chahte|hoon|hu|hun|phir|maine|bhejna|liye|wala|kitna)(?= |$)/g;
@@ -174,11 +175,15 @@ function parseSlot(norm) {
 
 /** Main entry point. All fields are signals; agent.js decides what to do with them. */
 export function understand(text, { language = 'en', now } = {}) {
-  const norm = normalise(text);
+  // Clauses are joined with "|" so that a phrase cannot match across a comma or full stop:
+  // "nahi nahi, chahiye" (no no, I want it) must never read as "nahi chahiye" (I don't want it).
   const clauses = String(text).split(/[.,;!?\n।]+(?=\s|$)|\b(?:but|lekin|par)\b|लेकिन|ஆனால்/iu).map(normalise).filter((c) => c.trim());
+  const norm = ` ${clauses.map((c) => c.trim()).join(' | ')} `;
 
-  const day = parseDays(clauses, now);
-  const slot = parseSlot(norm);
+  // "I am not at home tomorrow. Come on Tuesday": ignore times the customer rules out.
+  const usable = clauses.filter((c) => !has(c, UNAVAILABLE) || has(c, FUTURE));
+  const day = parseDays(usable, now);
+  const slot = parseSlot(` ${usable.map((c) => c.trim()).join(' | ')} `);
   const discount = has(norm, WORDS.discount) || /\d+ ?(?:%|percent) ?(?:off|discount)/i.test(text);
   const notPrepaid = has(norm, WORDS.notPrepaid);
   // "paise wapas" is a refund request, "cancel mat karo" means keep the order.
@@ -193,7 +198,7 @@ export function understand(text, { language = 'en', now } = {}) {
     optOut: /^ (?:stop ?)+$/.test(norm) || has(norm, WORDS.optOut),
     abuse: has(norm, WORDS.abuse),
     discount,
-    prepaid: has(norm, WORDS.prepaid) && !notPrepaid,
+    prepaid: (has(norm, WORDS.prepaid) || /^ (?:yes |ok |haan )?online(?: please| pls| kar do| karo| chalega)? $/.test(norm)) && !notPrepaid,
     rto: has(rtoText, WORDS.rto),
     want: notRto || has(strip(norm, WORDS.rto), WORDS.want),
     yes: has(norm, WORDS.yes) && !no,

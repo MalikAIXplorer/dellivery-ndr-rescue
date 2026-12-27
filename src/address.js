@@ -18,8 +18,8 @@ const LANDMARK_BEFORE = /(?:^|[\s,])(?:landmark(?:\s+is|\s+hai)?|near(?:\s+by|\s
 const LANDMARK_AFTER = /^(.+?)\s+(?:ke\s+(?:paas|pas|pass|samne|saamne|peeche|piche|bagal(?:\s+mein)?)|के\s+(?:पास|सामने|पीछे|बगल(?:\s+में)?|नज़दीक|नजदीक)|அருகில்|அருகே|எதிரில்|எதிரே|பக்கத்தில்|பின்னால்|kitta|pakkathula|pakkathil|arugil)(?:\s+(?:hai|है|உள்ளது))?$/iu;
 
 // Sentences around the address that are not part of it.
-const PREAMBLE = /^(?:(?:sorry|please|pls|actually|haan|yes|no|nahi|ji|ok|okay|the|my|full|correct|new|complete|naya|sahi|mera|meri|it\s+is|it's|its|is|hai|yeh|ye|deliver\s+(?:it\s+)?(?:to|at)|send\s+(?:it\s+)?to|address(?:\s+is)?|पता|सही|मेरा|नया|माफ़|माफ|कीजिए|हाँ|है|முகவரி|என்|சரியான|புதிய|மன்னிக்கவும்)(?:\s*[:\-]\s*|\s+|$))+/iu;
-const CHATTER = /\b(?:wrong|missing|incorrect|galat|incomplete|thanks|thank you|please|bhaiya|correct hai|nahi mila)\b|गलत|ग़लत|धन्यवाद|தவறு|நன்றி|தப்பு/iu;
+const PREAMBLE = /^(?:(?:(?:please\s+)?(?:change|update|correct)\s+(?:my\s+|the\s+)?(?:delivery\s+)?address\s+to|sorry|please|pls|actually|haan|yes|no|nahi|ji|ok|okay|the|my|full|correct|new|complete|naya|sahi|mera|meri|it\s+is|it's|its|is|hai|yeh|ye|deliver\s+(?:it\s+)?(?:to|at)|send\s+(?:it\s+)?to|address(?:\s+is)?|पता|सही|मेरा|नया|माफ़|माफ|कीजिए|हाँ|है|முகவரி|என்|சரியான|புதிய|மன்னிக்கவும்)(?:\s*[:\-]\s*|\s+|$))+/iu;
+const CHATTER = /\b(?:you|your|people|never|courier|find|kabhi|tum log|aap log|wrong|missing|incorrect|galat|incomplete|thanks|thank you|please|bhaiya|correct hai|nahi mila)\b|गलत|ग़लत|धन्यवाद|தவறு|நன்றி|தப்பு/iu;
 
 function findPincode(text, expecting) {
   const digits = (s) => s.replace(/\D/g, '');
@@ -83,7 +83,7 @@ export function parseAddress(input, { expecting = false } = {}) {
     if (isTiming || isReply || CHATTER.test(seg) && !/\d/.test(seg)) continue;
     line.push(seg);
   }
-  const line1 = line.join(', ').replace(/\s+/g, ' ').trim();
+  const line1 = line.join(', ').replace(/^(house|flat|plot) (?:number|no\.?) is /i, '$1 ').replace(/\s+/g, ' ').trim();
   if (line1 && (expecting || STRONG_WORD.test(line1) || /\d/.test(line1))) out.line1 = line1;
   return out;
 }
@@ -95,4 +95,11 @@ export function withoutAddress(text, address) {
     if (part) rest = rest.replace(part, ' ');
   }
   return rest;
+}
+
+/** "House 9" sent as a correction replaces only the house part of "House 7, Hill Road". */
+export function mergeLine(previous, next) {
+  const parts = previous?.split(', ') ?? [];
+  const onlyHouse = /^(?:house|flat|plot|h\.?\s?no|door)\b[^,]{0,18}$/i.test(next) && !/road|street|nagar|colony/i.test(next);
+  return onlyHouse && parts.length > 1 ? [next, ...parts.slice(1)].join(', ') : next;
 }
