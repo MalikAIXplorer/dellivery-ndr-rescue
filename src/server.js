@@ -31,6 +31,17 @@ const summary = (c, lastText) => ({
   origin: c.origin, customer: c.ndr.customer?.name ?? '', city: c.ndr.address?.city ?? '', booked: c.booked ?? null,
   needsHumanReason: c.status === 'needs_human' ? c.needsHumanReason : null, updatedAt: c.updatedAt, lastText,
 });
+
+// The console refreshes often and the TMS allows 30 calls a minute, so shipment details are
+// cached briefly, and a slow TMS never holds up the screen.
+const shipmentCache = new Map();
+async function shipmentForConsole(c) {
+  const key = `${c.tenant}:${c.awb}`;
+  const cached = shipmentCache.get(key);
+  if (cached && Date.now() - cached.at < 20_000) return cached.data;
+  const fresh = tmsFor(c.tmsApiKey).getShipment(c.awb).then((data) => { shipmentCache.set(key, { at: Date.now(), data }); return data; }).catch(() => cached?.data ?? null);
+  return Promise.race([fresh, new Promise((r) => setTimeout(r, 2500, cached?.data ?? null))]);
+}
 const conversation = (id) => need(store.getConversation(id), 404, 'Conversation not found');
 
 async function start({ awb, apiKey, origin }) {
@@ -79,7 +90,7 @@ const routes = [
   ['GET', /^\/api\/ops\/metrics$/, async ({ query }) => computeMetrics(store.allConversations(), query.get('origin') ?? 'all'), 'ops'],
   ['GET', /^\/api\/ops\/conversations\/([\w-]+)$/, async ({ params: [id] }) => {
     const c = conversation(id);
-    const shipment = await tmsFor(c.tmsApiKey).getShipment(c.awb).catch(() => null);
+    const shipment = await shipmentForConsole(c);
     const timeline = [
       ...store.getEvents(c.tenant, c.awb).map((e) => ({ ...e, source: 'agent' })),
       ...(shipment?.timeline ?? []).map((e) => ({ type: e.event, detail: e.detail, at: e.at, source: 'tms' })),

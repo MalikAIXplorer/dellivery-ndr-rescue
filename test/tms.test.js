@@ -35,6 +35,16 @@ test('rate limiter never exceeds the limit in a window', async () => {
   for (let i = 5; i < times.length; i++) assert.ok(times[i] - times[i - 5] >= 195);
 });
 
+test('background sync leaves room for live calls', async () => {
+  const limiter = new RateLimiter(5, 400, 3);
+  await Promise.all([limiter.acquire('background'), limiter.acquire('background')]);
+  const started = Date.now();
+  const third = limiter.acquire('background').then(() => Date.now() - started);
+  await limiter.acquire('live');
+  assert.ok(Date.now() - started < 100, 'live call went straight through');
+  assert.ok(await third >= 300, 'background call waited');
+});
+
 for (const fault of ['lost', 'drop']) {
   test(`a write whose response is lost (${fault}) books exactly once`, async () => {
     const c = await begin();

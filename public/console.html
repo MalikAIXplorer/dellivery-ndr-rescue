@@ -104,8 +104,8 @@
     }) : [el('div', { className: 'empty', textContent: rows.length ? 'No conversation matches these filters.' : 'Loading failed deliveries from the TMS. This takes a few seconds.' })]));
   }
   function drawMetrics(m) {
-    const tiles = [['Contacted', m.contacted], ['Replied', m.replied], ['Resolved', m.resolved], ['Rescued', `${m.rescued} (${m.rescuedPct}%)`], ['Rescued of replied', `${m.rescuedOfRepliedPct}%`],
-      ['Returning', m.returned], ['Need a person', m.needsHuman], ['Median time to resolve', m.medianMinutesToResolve === null ? '–' : `${m.medianMinutesToResolve} min`], ['Cost per rescue', m.costPerRescueInr === null ? '–' : `₹${m.costPerRescueInr}`]];
+    const tiles = [['Contacted', m.contacted], ['Replied', m.replied], ['Resolved', m.resolved], ['Rescued', m.rescued], ['Rescue rate', `${m.rescuedPct}%`],
+      ['Returning', m.returned], ['Need a person', m.needsHuman], ['Median time to resolve', m.medianMinutesToResolve === null ? '–' : m.medianMinutesToResolve < 1 ? 'Under 1 min' : `${m.medianMinutesToResolve} min`], ['Cost per rescue', m.costPerRescueInr === null ? '–' : `₹${m.costPerRescueInr}`]];
     $('metrics').replaceChildren(...tiles.map(([k, v]) => el('div', { className: 'tile' }, el('span', { className: 'soft', textContent: k }), el('b', { textContent: v }))));
   }
   async function open(id) { if (selected !== id) shown = ''; selected = id; drawList(); await drawChat(); }
@@ -133,7 +133,7 @@
     try {
       const [list, metrics] = await Promise.all([api('/api/ops/conversations'), api(`/api/ops/metrics?origin=${$('f-origin').value || 'all'}`)]);
       rows = list.conversations;
-      $('sync').textContent = list.lastSync ? `Last TMS sync ${time(list.lastSync)}` : 'First TMS sync running';
+      $('sync').textContent = (list.lastSync ? `Last TMS sync ${time(list.lastSync)}` : 'First TMS sync running') + (rows.some((r) => r.origin === 'simulated') ? '. Includes simulated customers; use the source filter to leave them out.' : '');
       fillFilters(); drawList(); drawMetrics(metrics);
     } catch { $('sync').textContent = 'Connection lost. Trying again.'; }
   }

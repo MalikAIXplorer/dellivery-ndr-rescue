@@ -11,7 +11,7 @@ import { parseAddress, looksLikeAddress, isStrongLine, cityForPincode, withoutAd
 import { checkSlot, nextBookable, isoDate, formatDate } from './dates.js';
 import { say, hello, when } from './messages.js';
 import { writeOutcome, tmsFor } from './outcomes.js';
-import { classify } from './llm.js';
+import { classify, llmEnabled } from './llm.js';
 
 const ADDRESS_QUESTIONS = ['address', 'line1', 'landmark', 'pincode'];
 const TAMIL_CITIES = ['Chennai', 'Coimbatore'];
@@ -119,6 +119,7 @@ async function respond(conv, text) {
   // Nothing recognised: ask the LLM, but never with something that could be an address.
   if (isUnclear(s) && !address && !/\d{4,}/.test(text) && !ADDRESS_QUESTIONS.includes(conv.awaiting)) {
     const c = conv.ndr.customer ?? {};
+    if (llmEnabled()) conv.llmCalls = (conv.llmCalls ?? 0) + 1;
     const guess = await classify(text, { known: { name: c.name, phone: c.phone, address: conv.ndr.address?.line1 }, question: reply(conv, OPENING[conv.reason]) });
     if (guess) applyGuess(s, guess);
     if (s.optOut) return optOut(conv);

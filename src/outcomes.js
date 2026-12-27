@@ -8,8 +8,8 @@ import { config } from './config.js';
 import { TmsClient, TmsError, idempotencyKey } from './tms.js';
 import { log } from './pii.js';
 
-export const tmsFor = (apiKey) => new TmsClient({
-  baseUrl: config.tmsBaseUrl, apiKey, limit: config.tmsRateLimit,
+export const tmsFor = (apiKey, lane = 'live') => new TmsClient({
+  baseUrl: config.tmsBaseUrl, apiKey, lane, limit: config.tmsRateLimit,
   onAttempt: (a) => (a.status === 0 || a.status >= 400) && log('tms_retry', a),
 });
 

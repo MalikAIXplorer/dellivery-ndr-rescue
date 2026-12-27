@@ -19,33 +19,39 @@ export class TmsError extends Error {
   }
 }
 
-/** Allows at most `limit` calls in any `windowMs` window; extra callers queue in order. */
+/**
+ * Allows at most `limit` calls in any `windowMs` window; extra callers queue in order.
+ * Background work (the feed sync) may not use the last `reserve` calls, so a customer who is
+ * confirming a slot never waits behind it.
+ */
 export class RateLimiter {
-  constructor(limit = 28, windowMs = 60_000) {
+  constructor(limit = 28, windowMs = 60_000, reserve = 0) {
     this.limit = limit;
     this.windowMs = windowMs;
+    this.reserve = reserve;
     this.sent = [];
-    this.queue = Promise.resolve();
+    this.queues = { live: Promise.resolve(), background: Promise.resolve() };
   }
 
-  acquire() {
-    this.queue = this.queue.then(async () => {
+  acquire(lane = 'live') {
+    const limit = lane === 'background' ? Math.max(1, this.limit - this.reserve) : this.limit;
+    this.queues[lane] = this.queues[lane].then(async () => {
       for (;;) {
         const now = Date.now();
         this.sent = this.sent.filter((t) => now - t < this.windowMs);
-        if (this.sent.length < this.limit) break;
-        await sleep(this.windowMs - (now - this.sent[0]) + 5);
+        if (this.sent.length < limit) break;
+        await sleep(this.windowMs - (now - this.sent[this.sent.length - limit]) + 5);
       }
       this.sent.push(Date.now());
     });
-    return this.queue;
+    return this.queues[lane];
   }
 }
 
 // The limit belongs to the key, not to a client object, so limiters are shared by key.
 const limiters = new Map();
 function limiterFor(key, limit) {
-  if (!limiters.has(key)) limiters.set(key, new RateLimiter(limit));
+  if (!limiters.has(key)) limiters.set(key, new RateLimiter(limit, 60_000, 14));
   return limiters.get(key);
 }
 
@@ -55,12 +61,13 @@ export function idempotencyKey(...parts) {
 }
 
 export class TmsClient {
-  constructor({ baseUrl, apiKey, maxAttempts = 6, timeoutMs = 8000, baseDelayMs = 250, limit = 28, onAttempt = () => {} }) {
+  constructor({ baseUrl, apiKey, maxAttempts = 6, timeoutMs = 8000, baseDelayMs = 250, limit = 28, lane = 'live', onAttempt = () => {} }) {
     this.baseUrl = baseUrl.replace(/\/$/, '');
     this.apiKey = apiKey;
     this.maxAttempts = maxAttempts;
     this.timeoutMs = timeoutMs;
     this.baseDelayMs = baseDelayMs;
+    this.lane = lane;
     this.onAttempt = onAttempt;
     this.limiter = limiterFor(apiKey, limit);
   }
@@ -68,7 +75,7 @@ export class TmsClient {
   async request(method, path, { body, idemKey } = {}) {
     let lastError;
     for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
-      await this.limiter.acquire();
+      await this.limiter.acquire(this.lane);
       let retryAfterMs = 0;
       try {
         const res = await fetch(this.baseUrl + path, {

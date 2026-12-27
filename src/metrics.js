@@ -17,7 +17,7 @@ export function computeMetrics(all, origin = 'all') {
   const rescued = contacted.filter(isRescued);
   const resolved = contacted.filter((c) => c.resolvedAt || ['opted_out', 'closed'].includes(c.status));
   const minutes = contacted.filter((c) => c.resolvedAt).map((c) => (Date.parse(c.resolvedAt) - Date.parse(c.contactedAt)) / 60_000);
-  const cost = contacted.reduce((sum, c) => sum + (c.outbound ?? 0) * config.cost.outboundTemplate + (c.humanTouched ? config.cost.humanTakeover : 0), 0);
+  const cost = contacted.reduce((sum, c) => sum + (c.outbound ?? 0) * config.cost.outboundTemplate + (c.llmCalls ?? 0) * config.cost.llmCall + (c.humanTouched ? config.cost.humanTakeover : 0), 0);
   const count = (key) => contacted.reduce((acc, c) => { const k = c[key] ?? 'open'; acc[k] = (acc[k] ?? 0) + 1; return acc; }, {});
   return {
     contacted: contacted.length, replied: replied.length, resolved: resolved.length, rescued: rescued.length,

@@ -21,7 +21,7 @@ export async function liveApiKey() {
 export async function syncNdrs(apiKey) {
   const tenant = store.hash(apiKey);
   let added = 0;
-  for await (const ndr of tmsFor(apiKey).listNdr({ status: 'open' })) if (store.saveNdr(tenant, ndr)) added++;
+  for await (const ndr of tmsFor(apiKey, 'background').listNdr({ status: 'open' })) if (store.saveNdr(tenant, ndr)) added++;
   store.setSetting('last_sync', new Date().toISOString());
   log('ndr_sync', { added, total: store.countNdrs(tenant) });
 }
