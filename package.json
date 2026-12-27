@@ -1,0 +1,13 @@
+{
+  "name": "dellivery-ndr-rescue",
+  "version": "1.0.0",
+  "description": "Saves failed COD deliveries over a WhatsApp-style chat and writes the outcome back to the TMS",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "test": "node --test test/*.test.js",
+    "eval": "node --disable-warning=ExperimentalWarning scripts/eval.js"
+  }
+}

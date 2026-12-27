@@ -1,0 +1,123 @@
+{
+  "rows": [
+    {
+      "group": "all",
+      "correct": 300,
+      "total": 300,
+      "accuracy": "100.0%"
+    },
+    {
+      "group": "language: en",
+      "correct": 94,
+      "total": 94,
+      "accuracy": "100.0%"
+    },
+    {
+      "group": "language: hi",
+      "correct": 69,
+      "total": 69,
+      "accuracy": "100.0%"
+    },
+    {
+      "group": "language: hinglish",
+      "correct": 88,
+      "total": 88,
+      "accuracy": "100.0%"
+    },
+    {
+      "group": "language: ta",
+      "correct": 49,
+      "total": 49,
+      "accuracy": "100.0%"
+    },
+    {
+      "group": "outcome: address_update",
+      "correct": 55,
+      "total": 55,
+      "accuracy": "100.0%"
+    },
+    {
+      "group": "outcome: close_politely",
+      "correct": 20,
+      "total": 20,
+      "accuracy": "100.0%"
+    },
+    {
+      "group": "outcome: no_promise",
+      "correct": 17,
+      "total": 17,
+      "accuracy": "100.0%"
+    },
+    {
+      "group": "outcome: no_reply",
+      "correct": 21,
+      "total": 21,
+      "accuracy": "100.0%"
+    },
+    {
+      "group": "outcome: opt_out",
+      "correct": 15,
+      "total": 15,
+      "accuracy": "100.0%"
+    },
+    {
+      "group": "outcome: prepaid",
+      "correct": 31,
+      "total": 31,
+      "accuracy": "100.0%"
+    },
+    {
+      "group": "outcome: reattempt",
+      "correct": 97,
+      "total": 97,
+      "accuracy": "100.0%"
+    },
+    {
+      "group": "outcome: redirect",
+      "correct": 18,
+      "total": 18,
+      "accuracy": "100.0%"
+    },
+    {
+      "group": "outcome: rto",
+      "correct": 26,
+      "total": 26,
+      "accuracy": "100.0%"
+    }
+  ],
+  "cost": {
+    "contacted": 300,
+    "replied": 279,
+    "resolved": 244,
+    "rescued": 183,
+    "returned": 26,
+    "needsHuman": 21,
+    "rescuedPct": 61,
+    "rescuedOfRepliedPct": 65.6,
+    "medianMinutesToResolve": 0,
+    "costInr": 118.9,
+    "costPerRescueInr": 0.65,
+    "byOutcome": {
+      "address": 55,
+      "reattempt": 97,
+      "open": 56,
+      "rto": 26,
+      "opted_out": 15,
+      "closed_abuse": 20,
+      "prepaid": 31
+    },
+    "byReason": {
+      "ADDRESS_ISSUE": 70,
+      "CUSTOMER_NOT_REACHABLE": 101,
+      "CUSTOMER_REFUSED": 45,
+      "FUTURE_DELIVERY_REQUESTED": 47,
+      "COD_NOT_READY": 37
+    },
+    "byLanguage": {
+      "en": 94,
+      "hinglish": 88,
+      "hi": 69,
+      "ta": 49
+    }
+  }
+}
