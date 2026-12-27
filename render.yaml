@@ -11,4 +11,5 @@ services:
       - { key: NODE_VERSION, value: 22.24.0 }
       - { key: EVAL_HOOKS, value: "1" }
       - { key: DEMO_CUSTOMERS, value: "45" }
+      - { key: OUTREACH_TOTAL, value: "30" }
       - { key: LLM_API_KEY, sync: false }

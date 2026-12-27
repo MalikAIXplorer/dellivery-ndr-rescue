@@ -38,6 +38,7 @@ Without `TMS_API_KEY`, the app creates its own sandbox tenant on first start.
 | `OPS_PASSWORD` | none | Password for the console (any user name) |
 | `REMINDER_MINUTES`, `HANDOFF_MINUTES` | 30, 60 | Wait before the reminder, then before the desk takes over |
 | `OUTREACH_LIMIT` | 60 | Conversations opened per sync |
+| `OUTREACH_TOTAL` | no cap | Total conversations opened from the feed. The demo uses 30, because nobody real is there to answer |
 | `DEMO_CUSTOMERS` | 0 | Simulated customers to play on first start |
 | `DB_PATH` | `./ndr.db` | SQLite file. Use a persistent disk in production |
 

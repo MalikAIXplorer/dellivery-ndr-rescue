@@ -66,6 +66,8 @@ export const allConversations = () => q('SELECT data, updated_at FROM conversati
   .map((r) => ({ ...JSON.parse(r.data), updatedAt: r.updated_at }));
 export const conversationsWithStatus = (status) => q('SELECT data FROM conversations WHERE status = ?').all(status).map(parse);
 
+export const countConversations = (tenant, origin) => q('SELECT count(*) n FROM conversations WHERE tenant = ? AND origin = ?').get(tenant, origin).n;
+
 // Messages and timeline
 export function addMessage(conversationId, sender, text) {
   const at = now();

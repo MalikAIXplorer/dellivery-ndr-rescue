@@ -27,7 +27,9 @@ export async function syncNdrs(apiKey) {
 }
 
 export async function openConversations(apiKey) {
-  for (const ndr of store.uncontactedNdrs(store.hash(apiKey), config.outreachLimit)) {
+  const tenant = store.hash(apiKey);
+  const left = config.outreachTotal - store.countConversations(tenant, 'live');
+  for (const ndr of store.uncontactedNdrs(tenant, Math.max(0, Math.min(config.outreachLimit, left)))) {
     await startConversation({ tmsApiKey: apiKey, ndr, origin: 'live' });
   }
 }

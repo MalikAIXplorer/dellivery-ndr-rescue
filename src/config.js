@@ -18,6 +18,7 @@ export const config = {
   liveSync: flag('LIVE_SYNC', true),       // poll the TMS for new NDRs
   pollSeconds: num('POLL_SECONDS', 300),
   outreachLimit: num('OUTREACH_LIMIT', 60),// conversations opened automatically per poll
+  outreachTotal: num('OUTREACH_TOTAL', Infinity), // cap for demos, where nobody real is there to answer
   reminderMinutes: num('REMINDER_MINUTES', 30),
   handoffMinutes: num('HANDOFF_MINUTES', 60), // after the reminder
   demoCustomers: num('DEMO_CUSTOMERS', 0), // simulated customers that reply, to fill the console
