@@ -186,6 +186,7 @@ async function advance(conv, s, address, hasDetails) {
       if (address.pincode) delete draft.address.badPincode;
       if (address.badPincode) delete draft.address.pincode;
     }
+    if ((s.day !== null || s.slot) && !allowed(conv, 'reattempt')) return handOff(conv, 'not_available', 're-attempts are paused for this brand');
     const note = setTime(conv, s);
     return nextQuestion(conv, note);
   }
