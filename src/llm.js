@@ -24,8 +24,7 @@ export async function classify(text, { known = {}, question = '' } = {}) {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.llm.apiKey}` },
       body: JSON.stringify({
         model: config.llm.model,
-        temperature: 0,
-        response_format: { type: 'json_object' },
+        ...(config.llm.baseUrl.includes('googleapis.com') && { reasoning_effort: 'low' }), // a short label needs little thinking
         messages: [
           { role: 'system', content: PROMPT },
           { role: 'user', content: JSON.stringify({ we_asked: maskPii(question, known).slice(0, 300), customer_message: maskPii(text, known).slice(0, 500) }) },
@@ -33,9 +32,9 @@ export async function classify(text, { known = {}, question = '' } = {}) {
       }),
       signal: AbortSignal.timeout(config.llm.timeoutMs),
     });
-    if (!res.ok) throw new Error(`LLM returned ${res.status}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).match(/"message":\s*"([^"]{0,120})/)?.[1] ?? 'no details'}`);
     const content = (await res.json()).choices?.[0]?.message?.content ?? '';
-    const out = JSON.parse(content.replace(/^```(?:json)?|```$/g, ''));
+    const out = JSON.parse(content.match(/\{[\s\S]*\}/)?.[0] ?? '');
     llmStatus.ok++;
     if (!INTENTS.includes(out.intent)) return null;
     const day = Number.isInteger(out.day_offset) && out.day_offset >= 0 && out.day_offset <= 30 ? out.day_offset : null;
@@ -43,7 +42,7 @@ export async function classify(text, { known = {}, question = '' } = {}) {
     return { intent: out.intent, day, slot };
   } catch (err) {
     llmStatus.failed++;
-    llmStatus.last_error = err.message.slice(0, 80);
+    llmStatus.last_error = err.message.slice(0, 160);
     log('llm_failed', { message: err.message });
     return null;
   }
