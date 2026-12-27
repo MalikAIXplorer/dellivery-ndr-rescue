@@ -61,3 +61,5 @@ The reply is returned after any TMS write has finished. After STOP, `messages` i
 ## Deploy
 
 [`render.yaml`](render.yaml) describes a free Render web service. The free plan has no disk, so chat history resets when the service restarts. TMS data is not affected.
+
+Free services sleep after 15 minutes without traffic, so the app requests its own public address every 10 minutes to stay awake. If it is ever asleep, the first request takes up to a minute.
