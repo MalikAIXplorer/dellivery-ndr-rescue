@@ -11,7 +11,7 @@ When a cash-on-delivery parcel cannot be delivered, this agent messages the cust
 1. Open the live link. The console fills with failed deliveries from a TMS sandbox.
 2. Press **Create a test delivery** and choose a reason and language. The customer's chat opens in a new tab.
 3. Reply as the customer, for example `kal shaam ko bhej do`, then `haan`.
-4. Back in the console, open the conversation to see the timeline, including the TMS's own events. Press **Take over** to answer yourself.
+4. Back in the console, open the conversation to see the timeline, including the TMS's own events. Press **Take over** to answer as the ops team, or **Open the customer's side** to write as the customer.
 
 Conversations marked "Simulated customer" are sample customers from the pilot pack, played through the same agent.
 

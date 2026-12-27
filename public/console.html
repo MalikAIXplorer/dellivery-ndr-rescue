@@ -120,10 +120,10 @@
     const act = (label, path, primary) => el('button', { textContent: label, className: primary ? 'primary' : '', onclick: () => run(() => api(`/api/ops/conversations/${id}/${path}`, {})) });
     const msgs = el('div', { id: 'msgs' }, ...c.messages.map((m) => el('div', { className: `m ${m.sender}` }, m.text, el('small', { textContent: `${{ customer: 'Customer', agent: 'Agent', human: 'Ops team' }[m.sender]} · ${time(m.at)}` }))));
     const form = el('form', { id: 'send', hidden: c.status !== 'human', onsubmit: (e) => { e.preventDefault(); const text = $('reply').value.trim(); if (text) run(async () => { await api(`/api/ops/conversations/${id}/messages`, { text }); $('reply').value = ''; }); } },
-      el('input', { id: 'reply', value: draft, placeholder: 'Reply to the customer', autocomplete: 'off' }), el('button', { className: 'primary', textContent: 'Send' }));
+      el('input', { id: 'reply', value: draft, placeholder: 'Write to the customer as the ops team', ariaLabel: 'Message from the ops team to the customer', autocomplete: 'off' }), el('button', { className: 'primary', textContent: 'Send as ops' }));
     $('chat').replaceChildren(el('div', { className: 'head' }, el('div', {}, el('strong', { textContent: c.customer }), ' ', el('span', { className: `tag ${c.status}`, textContent: STATUS[c.status] }), el('div', { className: 'soft', textContent: c.needsHumanReason ?? `${c.awb} · ${ORIGIN[c.origin]}` })),
       c.status === 'human' ? act('Give back to agent', 'release') : c.status !== 'opted_out' ? act('Take over', 'takeover', true) : null, c.status === 'human' ? act('Close', 'resolve') : null,
-      el('button', { textContent: 'Open customer chat', onclick: () => window.open(`/chat/${id}`, '_blank') })), msgs, form);
+      el('button', { textContent: "Open the customer's side", onclick: () => window.open(`/chat/${id}`, '_blank') })), msgs, form);
     msgs.scrollTop = msgs.scrollHeight;
     const facts = [['Phone', c.phone], ['Address', [c.address?.line1, c.address?.landmark, c.address?.city, c.address?.pincode].filter(Boolean).join(', ')], ['Item', `${c.item}, ₹${c.amount}`], ['Payment', c.paymentMode], ['Courier note', c.remark], ['TMS status', c.tmsStatus], ['Next visit', c.booked ? `${c.booked.date}, ${c.booked.slot}` : 'Not booked']];
     $('side').replaceChildren(el('h2', { textContent: 'Shipment' }), el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v || '–' })])),
@@ -133,7 +133,7 @@
     try {
       const [list, metrics] = await Promise.all([api('/api/ops/conversations'), api(`/api/ops/metrics?origin=${$('f-origin').value || 'all'}`)]);
       rows = list.conversations;
-      $('sync').textContent = (list.lastSync ? `Last TMS sync ${time(list.lastSync)}` : 'First TMS sync running') + (rows.some((r) => r.origin === 'simulated') ? '. Includes simulated customers; use the source filter to leave them out.' : '');
+      $('sync').textContent = (list.lastSync ? `Last TMS sync ${time(list.lastSync)}` : 'First TMS sync running') + (rows.some((r) => r.origin === 'simulated') ? '. Demo data: these figures include simulated customers. Use the source filter to leave them out.' : '');
       fillFilters(); drawList(); drawMetrics(metrics);
     } catch { $('sync').textContent = 'Connection lost. Trying again.'; }
   }
